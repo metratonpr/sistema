@@ -91,7 +91,8 @@ class VeiculoAdmin(admin.ModelAdmin):
     marca_display.admin_order_field = 'modelo__marca__nome'
     
     def status_veiculo(self, obj):
-        ano_atual = 2025  # Pode ser dinamizado com datetime.now().year
+        from datetime import datetime
+        ano_atual = datetime.now().year
         idade = ano_atual - obj.ano
         
         if idade <= 3:

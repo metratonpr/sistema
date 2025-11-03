@@ -1,4 +1,5 @@
 from django.db import models
+from datetime import datetime
 
 # Create your models here.
 
@@ -34,6 +35,33 @@ class Veiculo(models.Model):
     
     def __str__(self):
         return f"{self.placa} - {self.modelo}"
+    
+    @property
+    def idade(self):
+        """Retorna a idade do veículo em anos"""
+        return datetime.now().year - self.ano
+    
+    @property
+    def status(self):
+        """Retorna o status do veículo baseado na idade"""
+        idade = self.idade
+        if idade <= 3:
+            return 'Novo'
+        elif idade <= 10:
+            return 'Seminovo'
+        else:
+            return 'Antigo'
+    
+    @property
+    def status_css_class(self):
+        """Retorna a classe CSS para o status"""
+        idade = self.idade
+        if idade <= 3:
+            return 'bg-success'
+        elif idade <= 10:
+            return 'bg-warning'
+        else:
+            return 'bg-danger'
     
     class Meta:
         verbose_name = "Veículo"

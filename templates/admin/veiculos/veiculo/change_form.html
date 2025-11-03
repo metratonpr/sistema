@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if original %}Editar{% else %}Adicionar{% endif %} Veículo - {{ block.super }}{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item">
+    <a href="{% url 'admin:veiculos_veiculo_changelist' %}">Veículos</a>
+</li>
+<li class="breadcrumb-item active">
+    {% if original %}Editar{% else %}Adicionar{% endif %}
+</li>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/custom.css' %}">
+<style>
+    .form-card {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .form-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .form-body {
+        padding: 2rem;
+    }
+    
+    .field-wrapper {
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+    
+    .field-wrapper label {
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+    
+    .form-control, .form-select {
+        border-radius: 10px;
+        border: 2px solid #e9ecef;
+        padding: 12px 15px;
+        transition: all 0.3s ease;
+    }
+    
+    .required-field::after {
+        content: " *";
+        color: var(--danger-color);
+        font-weight: bold;
+    }
+    
+    .form-actions {
+        background: #f8f9fa;
+        padding: 1.5rem 2rem;
+        border-top: 1px solid #e9ecef;
+        text-align: right;
+    }
+    
+    .btn-save {
+        background: linear-gradient(135deg, var(--success-color) 0%, #2ecc71 100%);
+        border: none;
+        border-radius: 25px;
+        padding: 12px 30px;
+        color: white;
+        font-weight: 600;
+    }
+    
+    .btn-cancel {
+        background: transparent;
+        border: 2px solid var(--danger-color);
+        color: var(--danger-color);
+        border-radius: 25px;
+        padding: 10px 28px;
+        margin-right: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="form-card">
+            <div class="form-header">
+                <h2 class="mb-0">
+                    <i class="fas fa-car fa-2x mb-3"></i><br>
+                    {% if original %}Editar Veículo{% else %}Adicionar Novo Veículo{% endif %}
+                </h2>
+                {% if original %}
+                <p class="mb-0 opacity-75">{{ original.placa }} - {{ original.modelo }}</p>
+                {% endif %}
+            </div>
+            
+            <form method="post" id="veiculo-form">
+                {% csrf_token %}
+                
+                <div class="form-body">
+                    {% if form.errors %}
+                        <div class="alert alert-danger mb-4">
+                            <h6><i class="fas fa-exclamation-triangle me-2"></i>Corrija os erros abaixo:</h6>
+                            <ul class="mb-0">
+                                {% for field in form %}
+                                    {% for error in field.errors %}
+                                        <li>{{ field.label }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="field-wrapper">
+                                <label for="{{ form.placa.id_for_label }}" class="required-field">
+                                    <i class="fas fa-id-card me-2"></i>Placa
+                                </label>
+                                {{ form.placa }}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="field-wrapper">
+                                <label for="{{ form.renvam.id_for_label }}" class="required-field">
+                                    <i class="fas fa-hashtag me-2"></i>RENAVAM
+                                </label>
+                                {{ form.renvam }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="field-wrapper">
+                                <label for="{{ form.ano.id_for_label }}" class="required-field">
+                                    <i class="fas fa-calendar me-2"></i>Ano
+                                </label>
+                                {{ form.ano }}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="field-wrapper">
+                                <label for="{{ form.modelo.id_for_label }}" class="required-field">
+                                    <i class="fas fa-list me-2"></i>Modelo
+                                </label>
+                                {{ form.modelo }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <a href="{% url 'admin:veiculos_veiculo_changelist' %}" class="btn btn-cancel">
+                        <i class="fas fa-times me-2"></i>Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-save">
+                        <i class="fas fa-save me-2"></i>
+                        {% if original %}Atualizar{% else %}Salvar{% endif %} Veículo
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Cards de ajuda -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h6><i class="fas fa-info-circle text-primary me-2"></i>Formato da Placa</h6>
+                        <p class="mb-0 small">
+                            <strong>Antigo:</strong> AAA-9999 (ex: ABC-1234)<br>
+                            <strong>Mercosul:</strong> AAA9A99 (ex: ABC1D23)
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h6><i class="fas fa-lightbulb text-warning me-2"></i>Dica</h6>
+                        <p class="mb-0 small">
+                            O RENAVAM deve ter exatamente 11 dígitos numéricos.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/custom.js' %}"></script>
+{% endblock %}

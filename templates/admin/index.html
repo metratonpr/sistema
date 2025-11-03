@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard - {{ block.super }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/custom.css' %}">
+<style>
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 2rem;
+        height: 100%;
+    }
+    
+    .stats-card.success {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+    
+    .stats-card.warning {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    
+    .stats-card.info {
+        background: linear-gradient(135deg, #4481eb 0%, #04befe 100%);
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+    
+    .recent-activity {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .activity-item {
+        border-left: 3px solid var(--primary-color);
+        padding-left: 1rem;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="h3 mb-4">
+            <i class="fas fa-tachometer-alt me-2"></i>
+            Dashboard - Sistema de Veículos
+        </h1>
+    </div>
+</div>
+
+<!-- Cards de Estatísticas -->
+<div class="row mb-5">
+    <div class="col-lg-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-car fa-3x opacity-75"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h2 class="h1 mb-0">{{ total_veiculos|default:"0" }}</h2>
+                    <p class="mb-0">Total de Veículos</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-4">
+        <div class="stats-card success">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-tags fa-3x opacity-75"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h2 class="h1 mb-0">{{ total_marcas|default:"0" }}</h2>
+                    <p class="mb-0">Marcas Cadastradas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-4">
+        <div class="stats-card warning">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-list fa-3x opacity-75"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h2 class="h1 mb-0">{{ total_modelos|default:"0" }}</h2>
+                    <p class="mb-0">Modelos Disponíveis</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-4">
+        <div class="stats-card info">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-plus fa-3x opacity-75"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h2 class="h1 mb-0">{{ novos_este_mes|default:"0" }}</h2>
+                    <p class="mb-0">Novos Este Mês</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos e Informações -->
+<div class="row mb-5">
+    <div class="col-lg-8 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Veículos por Status
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Top 5 Marcas
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="marcasChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ações Rápidas e Atividade Recente -->
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>
+                    Ações Rápidas
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <a href="{% url 'admin:veiculos_veiculo_add' %}" class="btn btn-primary w-100 py-3">
+                            <i class="fas fa-plus fa-2x d-block mb-2"></i>
+                            Novo Veículo
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{% url 'admin:veiculos_marca_add' %}" class="btn btn-success w-100 py-3">
+                            <i class="fas fa-tags fa-2x d-block mb-2"></i>
+                            Nova Marca
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{% url 'admin:veiculos_modelo_add' %}" class="btn btn-warning w-100 py-3">
+                            <i class="fas fa-list fa-2x d-block mb-2"></i>
+                            Novo Modelo
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{% url 'admin:veiculos_veiculo_changelist' %}" class="btn btn-info w-100 py-3">
+                            <i class="fas fa-search fa-2x d-block mb-2"></i>
+                            Buscar Veículo
+                        </a>
+                    </div>
+                </div>
+                
+                <hr class="my-4">
+                
+                <h6><i class="fas fa-download me-2"></i>Relatórios</h6>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" onclick="gerarRelatorio('veiculos')">
+                        <i class="fas fa-file-pdf me-2"></i>
+                        Relatório de Veículos
+                    </button>
+                    <button class="btn btn-outline-success" onclick="gerarRelatorio('marcas')">
+                        <i class="fas fa-file-excel me-2"></i>
+                        Relatório de Marcas
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>
+                    Atividade Recente
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="recent-activity">
+                    {% for atividade in atividades_recentes %}
+                    <div class="activity-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ atividade.acao }}</h6>
+                                <p class="mb-1 text-muted">{{ atividade.descricao }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-user me-1"></i>{{ atividade.usuario }}
+                                </small>
+                            </div>
+                            <small class="text-muted">{{ atividade.data|timesince }} atrás</small>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Nenhuma atividade recente</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Veículos Recentes -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-clock me-2"></i>
+                    Veículos Adicionados Recentemente
+                </h5>
+                <a href="{% url 'admin:veiculos_veiculo_changelist' %}" class="btn btn-sm btn-outline-primary">
+                    Ver Todos
+                </a>
+            </div>
+            <div class="card-body">
+                {% if veiculos_recentes %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Placa</th>
+                                <th>Marca</th>
+                                <th>Modelo</th>
+                                <th>Ano</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for veiculo in veiculos_recentes %}
+                            <tr>
+                                <td><strong>{{ veiculo.placa }}</strong></td>
+                                <td>{{ veiculo.modelo.marca.nome }}</td>
+                                <td>{{ veiculo.modelo.nome }}</td>
+                                <td>{{ veiculo.ano }}</td>
+                                <td>
+                                    {% with idade=veiculo.idade %}
+                                        {% if idade <= 3 %}
+                                            <span class="badge bg-success">Novo</span>
+                                        {% elif idade <= 10 %}
+                                            <span class="badge bg-warning">Seminovo</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Antigo</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'admin:veiculos_veiculo_change' veiculo.pk %}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-car fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">Nenhum veículo cadastrado</h5>
+                    <p class="text-muted">Comece adicionando seu primeiro veículo!</p>
+                    <a href="{% url 'admin:veiculos_veiculo_add' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>
+                        Adicionar Veículo
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'js/custom.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Dados para os gráficos (normalmente viriam do backend)
+    const statusData = {
+        labels: ['Novos', 'Seminovos', 'Antigos'],
+        datasets: [{
+            data: [{{ veiculos_novos|default:"0" }}, {{ veiculos_seminovos|default:"0" }}, {{ veiculos_antigos|default:"0" }}],
+            backgroundColor: ['#27ae60', '#f39c12', '#e74c3c'],
+            borderWidth: 0
+        }]
+    };
+    
+    const marcasData = {
+        labels: {{ top_marcas_labels|safe|default:"[]" }},
+        datasets: [{
+            data: {{ top_marcas_data|safe|default:"[]" }},
+            backgroundColor: [
+                '#3498db', '#e74c3c', '#27ae60', '#f39c12', '#9b59b6'
+            ],
+            borderWidth: 0
+        }]
+    };
+    
+    // Configuração dos gráficos
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    };
+    
+    // Gráfico de Status
+    const statusCtx = document.getElementById('statusChart');
+    if (statusCtx) {
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: statusData,
+            options: chartOptions
+        });
+    }
+    
+    // Gráfico de Marcas
+    const marcasCtx = document.getElementById('marcasChart');
+    if (marcasCtx) {
+        new Chart(marcasCtx, {
+            type: 'pie',
+            data: marcasData,
+            options: chartOptions
+        });
+    }
+});
+
+// Função para gerar relatórios
+function gerarRelatorio(tipo) {
+    const urls = {
+        'veiculos': '{% url "admin:veiculos_veiculo_changelist" %}',
+        'marcas': '{% url "admin:veiculos_marca_changelist" %}'
+    };
+    
+    if (urls[tipo]) {
+        window.open(urls[tipo] + '?format=pdf', '_blank');
+    }
+}
+</script>
+{% endblock %}

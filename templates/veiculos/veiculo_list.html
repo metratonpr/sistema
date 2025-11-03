@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Lista de Veículos - {{ block.super }}{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active">Veículos</li>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/custom.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-car me-2"></i>
+                    Lista de Veículos
+                </h4>
+                <div>
+                    <a href="{% url 'admin:veiculos_veiculo_add' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>
+                        Novo Veículo
+                    </a>
+                    <button class="btn btn-secondary" onclick="exportTable('veiculos-table', 'veiculos')">
+                        <i class="fas fa-download me-1"></i>
+                        Exportar
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Filtros -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control table-search" placeholder="Buscar veículos...">
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="filtro-status">
+                            <option value="">Todos os Status</option>
+                            <option value="novo">Novo</option>
+                            <option value="seminovo">Seminovo</option>
+                            <option value="antigo">Antigo</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="filtro-marca">
+                            <option value="">Todas as Marcas</option>
+                            <!-- As opções serão preenchidas dinamicamente -->
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-secondary w-100" onclick="refreshPage()">
+                            <i class="fas fa-sync-alt"></i>
+                            Atualizar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Estatísticas -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <i class="fas fa-car fa-2x mb-2"></i>
+                                <h4 id="total-veiculos">{{ total_veiculos|default:"0" }}</h4>
+                                <small>Total de Veículos</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <i class="fas fa-star fa-2x mb-2"></i>
+                                <h4 id="veiculos-novos">{{ veiculos_novos|default:"0" }}</h4>
+                                <small>Veículos Novos</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <i class="fas fa-clock fa-2x mb-2"></i>
+                                <h4 id="veiculos-seminovos">{{ veiculos_seminovos|default:"0" }}</h4>
+                                <small>Seminovos</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-danger text-white">
+                            <div class="card-body text-center">
+                                <i class="fas fa-history fa-2x mb-2"></i>
+                                <h4 id="veiculos-antigos">{{ veiculos_antigos|default:"0" }}</h4>
+                                <small>Veículos Antigos</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabela -->
+                <div class="table-responsive">
+                    <table class="table table-hover" id="veiculos-table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <i class="fas fa-id-card me-1"></i>
+                                    Placa
+                                </th>
+                                <th>
+                                    <i class="fas fa-tags me-1"></i>
+                                    Marca
+                                </th>
+                                <th>
+                                    <i class="fas fa-list me-1"></i>
+                                    Modelo
+                                </th>
+                                <th>
+                                    <i class="fas fa-calendar me-1"></i>
+                                    Ano
+                                </th>
+                                <th>
+                                    <i class="fas fa-hashtag me-1"></i>
+                                    RENAVAM
+                                </th>
+                                <th>
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Status
+                                </th>
+                                <th>
+                                    <i class="fas fa-cogs me-1"></i>
+                                    Ações
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for veiculo in veiculos %}
+                            <tr>
+                                <td>
+                                    <strong>{{ veiculo.placa }}</strong>
+                                </td>
+                                <td>{{ veiculo.modelo.marca.nome }}</td>
+                                <td>{{ veiculo.modelo.nome }}</td>
+                                <td>{{ veiculo.ano }}</td>
+                                <td>
+                                    <code>{{ veiculo.renvam }}</code>
+                                </td>
+                                <td>
+                                    {% with idade=veiculo.idade %}
+                                        {% if idade <= 3 %}
+                                            <span class="badge bg-success">Novo</span>
+                                        {% elif idade <= 10 %}
+                                            <span class="badge bg-warning">Seminovo</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Antigo</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'admin:veiculos_veiculo_change' veiculo.pk %}" 
+                                           class="btn btn-outline-primary"
+                                           data-bs-toggle="tooltip" 
+                                           title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'admin:veiculos_veiculo_delete' veiculo.pk %}" 
+                                           class="btn btn-outline-danger"
+                                           data-bs-toggle="tooltip" 
+                                           title="Excluir">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                        <button class="btn btn-outline-info" 
+                                                data-bs-toggle="popover" 
+                                                data-bs-content="Placa: {{ veiculo.placa }}<br>Modelo: {{ veiculo.modelo.nome }}<br>Marca: {{ veiculo.modelo.marca.nome }}<br>Ano: {{ veiculo.ano }}<br>RENAVAM: {{ veiculo.renvam }}"
+                                                data-bs-html="true"
+                                                title="Detalhes do Veículo">
+                                            <i class="fas fa-info"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="fas fa-car fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">Nenhum veículo encontrado</h5>
+                                    <p class="text-muted">Comece adicionando um novo veículo ao sistema.</p>
+                                    <a href="{% url 'admin:veiculos_veiculo_add' %}" class="btn btn-primary">
+                                        <i class="fas fa-plus me-1"></i>
+                                        Adicionar Primeiro Veículo
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginação -->
+                {% if is_paginated %}
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1">Primeira</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Anterior</a>
+                            </li>
+                        {% endif %}
+                        
+                        <li class="page-item active">
+                            <span class="page-link">
+                                {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                            </span>
+                        </li>
+                        
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Próxima</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Última</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/custom.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filtros dinâmicos
+    const filtroStatus = document.getElementById('filtro-status');
+    const filtroMarca = document.getElementById('filtro-marca');
+    
+    filtroStatus.addEventListener('change', function() {
+        filtrarTabela();
+    });
+    
+    filtroMarca.addEventListener('change', function() {
+        filtrarTabela();
+    });
+    
+    function filtrarTabela() {
+        const statusSelecionado = filtroStatus.value.toLowerCase();
+        const marcaSelecionada = filtroMarca.value.toLowerCase();
+        const linhas = document.querySelectorAll('#veiculos-table tbody tr');
+        
+        linhas.forEach(function(linha) {
+            const status = linha.querySelector('.badge').textContent.toLowerCase();
+            const marca = linha.cells[1].textContent.toLowerCase();
+            
+            const mostrarStatus = !statusSelecionado || status.includes(statusSelecionado);
+            const mostrarMarca = !marcaSelecionada || marca.includes(marcaSelecionada);
+            
+            linha.style.display = (mostrarStatus && mostrarMarca) ? '' : 'none';
+        });
+    }
+    
+    // Preencher filtro de marcas dinamicamente
+    const marcas = [...new Set(Array.from(document.querySelectorAll('#veiculos-table tbody td:nth-child(2)')).map(td => td.textContent.trim()))];
+    marcas.forEach(function(marca) {
+        if (marca) {
+            const option = document.createElement('option');
+            option.value = marca;
+            option.textContent = marca;
+            filtroMarca.appendChild(option);
+        }
+    });
+});
+</script>
+{% endblock %}
